@@ -34,8 +34,8 @@ private:
     std::vector<Module*> modules;
 
     uint64_t  lastMilis = 0;
-    TickList  tickList;
-    uint64_t  tickIndex;
+    TickList  tickList{};
+    uint64_t  tickIndex = 0;
     uint64_t  tickSum = 0;
     uint64_t  elapsedMilis = 0;
     bool      paused = false;
