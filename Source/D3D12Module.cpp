@@ -15,7 +15,6 @@ bool D3D12Module::init()
 #if defined(_DEBUG)
     flags |= DXGI_CREATE_FACTORY_DEBUG; //only debug
 #endif
-    EnumAdapterByGpuPreference
     if (FAILED(CreateDXGIFactory2(flags, IID_PPV_ARGS(&factory))))
     {
         return false;
