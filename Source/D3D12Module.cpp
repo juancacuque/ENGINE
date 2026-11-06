@@ -20,6 +20,17 @@ bool D3D12Module::init()
         return false;
     }
 
+    if (FAILED(factory->EnumAdapterByGpuPreference( 0, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, IID_PPV_ARGS(&adapter))))
+    {
+        return false;
+    }
+
+    if (FAILED(D3D12CreateDevice( adapter.Get(), D3D_FEATURE_LEVEL_12_0, IID_PPV_ARGS(&device))))
+    {
+        return false;
+    }
+
+
     return true;
 }
 

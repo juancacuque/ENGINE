@@ -15,5 +15,6 @@ private :
 	// Add any private members or methods specific to the D3D12Module here
     ComPtr<IDXGIFactory6> factory;
 	ComPtr<IDXGIAdapter4> adapter;
+    ComPtr<ID3D12Device5> device;
 };
 
