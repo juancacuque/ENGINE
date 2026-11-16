@@ -8,24 +8,45 @@ using Microsoft::WRL::ComPtr;
 class D3D12Module : public Module
 {
 public:
+    D3D12Module(HWND hWnd);
+
     bool init() override;
     bool cleanUp() override;
-    D3D12Module(HWND hWnd);
-private :
-	// Add any private members or methods specific to the D3D12Module here
-    ComPtr<IDXGIFactory6> factory;
-	ComPtr<IDXGIAdapter4> adapter;
-    ComPtr<ID3D12Device5> device;
-	ComPtr<ID3D12CommandQueue> commandQueue;
+    void flush();
 
-    HWND hWnd = NULL;
+private:
+    void enableDebugLayer();
+    bool createFactory();
+    bool createDevice();
+    bool setupInfoQueue();
+    bool createCommandQueue();
+    bool createSwapChain();
+    bool createRenderTargets();
+    bool createCommandAllocators();
+    bool createFence();
+
+private:
+    static const UINT BUFFER_COUNT = 2;
+
+    HWND     hWnd = NULL;
     unsigned windowWidth = 0;
     unsigned windowHeight = 0;
-    static const UINT BUFFER_COUNT = 2;
-    ComPtr<IDXGISwapChain4> swapChain;
 
+    ComPtr<IDXGIFactory6> factory;
+    ComPtr<IDXGIAdapter4> adapter;
+    ComPtr<ID3D12Device5> device;
+
+    ComPtr<ID3D12CommandQueue>   commandQueue;
+    ComPtr<IDXGISwapChain4>      swapChain;
     ComPtr<ID3D12Resource>       backBuffers[BUFFER_COUNT];
     ComPtr<ID3D12DescriptorHeap> rtvHeap;
     UINT                         rtvDescriptorSize = 0;
-};
 
+    ComPtr<ID3D12CommandAllocator>    commandAllocators[BUFFER_COUNT];
+    ComPtr<ID3D12GraphicsCommandList> commandList;
+
+    ComPtr<ID3D12Fence> fence;
+    HANDLE              fenceEvent = NULL;
+    UINT64              fenceCounter = 0;
+    UINT64              fenceValues[BUFFER_COUNT] = {};
+};
