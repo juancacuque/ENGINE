@@ -14,6 +14,15 @@ public:
     bool cleanUp() override;
     void flush();
 
+    void preRender() override;
+    void postRender() override;
+
+    ID3D12GraphicsCommandList* getCommandList() { return commandList.Get(); }
+    ID3D12CommandAllocator* getCommandAllocator() { return commandAllocators[currentIndex].Get(); }
+    ID3D12Resource* getBackBuffer() { return backBuffers[currentIndex].Get(); }
+    ID3D12CommandQueue* getCommandQueue() { return commandQueue.Get(); }
+    D3D12_CPU_DESCRIPTOR_HANDLE getRenderTargetView();
+
 private:
     void enableDebugLayer();
     bool createFactory();
@@ -27,7 +36,7 @@ private:
 
 private:
     static const UINT BUFFER_COUNT = 2;
-
+    UINT currentIndex = 0;
     HWND     hWnd = NULL;
     unsigned windowWidth = 0;
     unsigned windowHeight = 0;

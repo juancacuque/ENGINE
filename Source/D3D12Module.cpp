@@ -65,6 +65,32 @@ void D3D12Module::flush()
     WaitForSingleObject(fenceEvent, INFINITE);
 }
 
+void D3D12Module::preRender()
+{
+    currentIndex = swapChain->GetCurrentBackBufferIndex();
+
+    if (fence->GetCompletedValue() < fenceValues[currentIndex])
+    {
+        fence->SetEventOnCompletion(fenceValues[currentIndex], fenceEvent);
+        WaitForSingleObject(fenceEvent, INFINITE);
+    }
+    commandAllocators[currentIndex]->Reset();
+}
+
+void D3D12Module::postRender()
+{
+    swapChain->Present(1, 0);
+    fenceValues[currentIndex] = ++fenceCounter;
+    commandQueue->Signal(fence.Get(), fenceCounter);
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE D3D12Module::getRenderTargetView()
+{
+    D3D12_CPU_DESCRIPTOR_HANDLE handle = rtvHeap->GetCPUDescriptorHandleForHeapStart();
+    handle.ptr += currentIndex * rtvDescriptorSize;
+    return handle;
+}
+
 void D3D12Module::enableDebugLayer()
 {
     ComPtr<ID3D12Debug> debugController;
