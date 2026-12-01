@@ -23,6 +23,7 @@ public:
     ID3D12CommandQueue* getCommandQueue() { return commandQueue.Get(); }
     D3D12_CPU_DESCRIPTOR_HANDLE getRenderTargetView();
 
+    ID3D12Device5* getDevice() const { return device.Get(); }
 private:
     void enableDebugLayer();
     bool createFactory();
