@@ -4,7 +4,7 @@
 #include "D3D12Module.h"
 #include "Ex1.h"
 #include "ModuleResource.h"
-
+#include "ModuleScene.h"
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     modules.push_back(new ModuleInput((HWND)hWnd));
@@ -14,6 +14,8 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     ModuleResources* resources = new ModuleResources(d3d12);
     modules.push_back(resources);
+
+    modules.push_back(new ModuleScene(d3d12, resources));
 
     modules.push_back(new Exercise1(d3d12));
 }

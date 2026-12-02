@@ -1,0 +1,27 @@
+#pragma once
+#include "Module.h"
+#include <d3d12.h>
+#include <wrl/client.h>
+
+using Microsoft::WRL::ComPtr;
+
+class D3D12Module;
+class ModuleResources;
+
+class ModuleScene : public Module
+{
+public:
+    ModuleScene(D3D12Module* d3d12, ModuleResources* resources);
+
+    bool init() override;
+
+private:
+    bool createVertexBuffer();
+
+private:
+    D3D12Module* d3d12 = nullptr;
+    ModuleResources* resources = nullptr;
+
+    ComPtr<ID3D12Resource> vertexBuffer;
+    D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
+};
