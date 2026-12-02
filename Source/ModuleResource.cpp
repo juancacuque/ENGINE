@@ -1,3 +1,4 @@
+#include "Globals.h"
 #include "ModuleResource.h"
 #include "D3D12Module.h"
 #include "3rdParty/DirectXTex/d3dx12.h"
