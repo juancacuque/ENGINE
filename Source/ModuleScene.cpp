@@ -3,6 +3,11 @@
 #include "D3D12Module.h"
 #include "ModuleResource.h"
 #include "ReadData.h"
+#include "SimpleMath.h"
+
+using namespace DirectX;
+using namespace DirectX::SimpleMath;
+
 struct Vertex
 {
     float x, y, z;
@@ -49,8 +54,11 @@ bool ModuleScene::createVertexBuffer()
 
 bool ModuleScene::createRootSignature()
 {
+    CD3DX12_ROOT_PARAMETER rootParameter;
+    rootParameter.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(0, nullptr, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    rootSignatureDesc.Init(1, &rootParameter, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -106,6 +114,15 @@ void ModuleScene::render()
     commandList->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
 
     commandList->SetGraphicsRootSignature(rootSignature.Get());
+
+    const float aspect = float(d3d12->getWindowWidth()) / float(d3d12->getWindowHeight());
+    const Matrix model = Matrix::Identity;
+    const Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
+    const Matrix proj = Matrix::CreatePerspectiveFieldOfView(XM_PIDIV4, aspect, 0.1f, 1000.0f);
+
+    const Matrix mvp = (model * view * proj).Transpose();
+    commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
+
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 
     const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, float(d3d12->getWindowWidth()), float(d3d12->getWindowHeight()), 0.0f, 1.0f };
