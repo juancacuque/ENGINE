@@ -2,7 +2,7 @@
 #include "Module.h"
 #include <d3d12.h>
 #include <wrl/client.h>
-
+#include "3rdParty/DirectXTex/d3dx12.h"
 using Microsoft::WRL::ComPtr;
 
 class D3D12Module;
@@ -17,7 +17,9 @@ public:
 
 private:
     bool createVertexBuffer();
+    bool createRootSignature();
 
+    ComPtr<ID3D12RootSignature> rootSignature;
 private:
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
