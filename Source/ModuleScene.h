@@ -18,8 +18,10 @@ public:
 private:
     bool createVertexBuffer();
     bool createRootSignature();
+    bool createPipelineState();
 
     ComPtr<ID3D12RootSignature> rootSignature;
+    ComPtr<ID3D12PipelineState> pso;
 private:
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
