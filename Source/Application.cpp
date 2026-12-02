@@ -2,7 +2,6 @@
 #include "Application.h"
 #include "ModuleInput.h"
 #include "D3D12Module.h"
-#include "Ex1.h"
 #include "ModuleResource.h"
 #include "ModuleScene.h"
 Application::Application(int argc, wchar_t** argv, void* hWnd)
@@ -17,7 +16,6 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
 
     modules.push_back(new ModuleScene(d3d12, resources));
 
-    modules.push_back(new Exercise1(d3d12));
 }
 
 Application::~Application()

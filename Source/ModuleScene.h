@@ -14,7 +14,7 @@ public:
     ModuleScene(D3D12Module* d3d12, ModuleResources* resources);
 
     bool init() override;
-
+    void render() override;
 private:
     bool createVertexBuffer();
     bool createRootSignature();

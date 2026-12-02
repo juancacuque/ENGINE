@@ -90,3 +90,37 @@ bool ModuleScene::createPipelineState()
 
     return true;
 }
+
+void ModuleScene::render()
+{
+    ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
+    commandList->Reset(d3d12->getCommandAllocator(), pso.Get());
+
+    const CD3DX12_RESOURCE_BARRIER toRender = CD3DX12_RESOURCE_BARRIER::Transition(d3d12->getBackBuffer(),
+        D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    commandList->ResourceBarrier(1, &toRender);
+
+    const D3D12_CPU_DESCRIPTOR_HANDLE rtv = d3d12->getRenderTargetView();
+    const float clearColor[] = { 0.1f, 0.1f, 0.1f, 1.0f };
+    commandList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
+    commandList->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
+
+    commandList->SetGraphicsRootSignature(rootSignature.Get());
+    commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
+
+    const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, float(d3d12->getWindowWidth()), float(d3d12->getWindowHeight()), 0.0f, 1.0f };
+    const D3D12_RECT scissor = { 0, 0, LONG(d3d12->getWindowWidth()), LONG(d3d12->getWindowHeight()) };
+    commandList->RSSetViewports(1, &viewport);
+    commandList->RSSetScissorRects(1, &scissor);
+
+    commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+    commandList->DrawInstanced(3, 1, 0, 0);
+
+    const CD3DX12_RESOURCE_BARRIER toPresent = CD3DX12_RESOURCE_BARRIER::Transition(d3d12->getBackBuffer(),
+        D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    commandList->ResourceBarrier(1, &toPresent);
+
+    commandList->Close();
+    ID3D12CommandList* lists[] = { commandList };
+    d3d12->getCommandQueue()->ExecuteCommandLists(1, lists);
+}
