@@ -1,6 +1,6 @@
 #include "Globals.h"
 #include "D3D12Module.h"
-
+#include "3rdParty/DirectXTex/d3dx12.h"
 D3D12Module::D3D12Module(HWND wnd) : hWnd(wnd)
 {
 }
@@ -11,13 +11,13 @@ bool D3D12Module::init()
     enableDebugLayer();
 #endif
 
-    if (!createFactory()) 
-    { 
-        return false; 
+    if (!createFactory())
+    {
+        return false;
     }
-    if (!createDevice()) 
-    { 
-        return false; 
+    if (!createDevice())
+    {
+        return false;
     }
 
 #if defined(_DEBUG)
@@ -27,10 +27,10 @@ bool D3D12Module::init()
     }
 #endif
 
-    if (!createCommandQueue())      
+    if (!createCommandQueue())
     {
         return false;
-}
+    }
     if (!createSwapChain())
     {
         return false;
@@ -39,11 +39,15 @@ bool D3D12Module::init()
     {
         return false;
     }
+    if (!createDepthBuffer())
+    {
+        return false;
+    }
     if (!createCommandAllocators())
     {
         return false;
     }
-    if (!createFence()) 
+    if (!createFence())
     {
         return false;
     }
@@ -208,4 +212,31 @@ bool D3D12Module::createFence()
 
     fenceEvent = CreateEvent(nullptr, FALSE, FALSE, nullptr);
     return fenceEvent != NULL;
+}
+
+bool D3D12Module::createDepthBuffer()
+{
+    const CD3DX12_HEAP_PROPERTIES heapProps(D3D12_HEAP_TYPE_DEFAULT);
+    const CD3DX12_RESOURCE_DESC desc = CD3DX12_RESOURCE_DESC::Tex2D(DXGI_FORMAT_D32_FLOAT, windowWidth, windowHeight,
+        1, 1, 1, 0, D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL);
+
+    D3D12_CLEAR_VALUE clearValue = {};
+    clearValue.Format = DXGI_FORMAT_D32_FLOAT;
+    clearValue.DepthStencil.Depth = 1.0f;
+    clearValue.DepthStencil.Stencil = 0;
+
+    if (FAILED(device->CreateCommittedResource(&heapProps, D3D12_HEAP_FLAG_NONE, &desc,
+        D3D12_RESOURCE_STATE_DEPTH_WRITE, &clearValue, IID_PPV_ARGS(&depthBuffer))))
+        return false;
+
+    D3D12_DESCRIPTOR_HEAP_DESC heapDesc = {};
+    heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    heapDesc.NumDescriptors = 1;
+    heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+
+    if (FAILED(device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&dsvHeap))))
+        return false;
+
+    device->CreateDepthStencilView(depthBuffer.Get(), nullptr, dsvHeap->GetCPUDescriptorHandleForHeapStart());
+    return true;
 }

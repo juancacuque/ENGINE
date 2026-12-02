@@ -27,6 +27,7 @@ public:
 
     unsigned getWindowWidth() const { return windowWidth; }
     unsigned getWindowHeight() const { return windowHeight; }
+    D3D12_CPU_DESCRIPTOR_HANDLE getDepthStencilView() const { return dsvHeap->GetCPUDescriptorHandleForHeapStart(); }
 private:
     void enableDebugLayer();
     bool createFactory();
@@ -37,7 +38,7 @@ private:
     bool createRenderTargets();
     bool createCommandAllocators();
     bool createFence();
-
+    bool createDepthBuffer();
 private:
     static const UINT BUFFER_COUNT = 2;
     UINT currentIndex = 0;
@@ -55,6 +56,9 @@ private:
     ComPtr<ID3D12DescriptorHeap> rtvHeap;
     UINT                         rtvDescriptorSize = 0;
 
+    ComPtr<ID3D12Resource>       depthBuffer;
+    ComPtr<ID3D12DescriptorHeap> dsvHeap;
+
     ComPtr<ID3D12CommandAllocator>    commandAllocators[BUFFER_COUNT];
     ComPtr<ID3D12GraphicsCommandList> commandList;
 
@@ -62,4 +66,5 @@ private:
     HANDLE              fenceEvent = NULL;
     UINT64              fenceCounter = 0;
     UINT64              fenceValues[BUFFER_COUNT] = {};
+    
 };

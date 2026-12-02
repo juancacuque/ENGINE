@@ -92,6 +92,8 @@ bool ModuleScene::createPipelineState()
     psoDesc.SampleMask = 0xffffffff;
     psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(D3D12_DEFAULT);
     psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
+    psoDesc.DSVFormat = DXGI_FORMAT_D32_FLOAT;
+    psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
 
     if (FAILED(d3d12->getDevice()->CreateGraphicsPipelineState(&psoDesc, IID_PPV_ARGS(&pso))))
         return false;
@@ -109,9 +111,11 @@ void ModuleScene::render()
     commandList->ResourceBarrier(1, &toRender);
 
     const D3D12_CPU_DESCRIPTOR_HANDLE rtv = d3d12->getRenderTargetView();
+    const D3D12_CPU_DESCRIPTOR_HANDLE dsv = d3d12->getDepthStencilView();
     const float clearColor[] = { 0.1f, 0.1f, 0.1f, 1.0f };
-    commandList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
+    commandList->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
     commandList->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
+    commandList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
     commandList->SetGraphicsRootSignature(rootSignature.Get());
 
