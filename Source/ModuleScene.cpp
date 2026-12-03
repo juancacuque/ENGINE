@@ -18,6 +18,7 @@ struct Vertex
 ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources) : d3d12(d3d12), resources(resources)
 {
 }
+
 ModuleScene::~ModuleScene() = default;
 
 bool ModuleScene::init()
@@ -29,6 +30,11 @@ bool ModuleScene::init()
         return false;
 
     if (!createPipelineState())
+        return false;
+
+    texture = resources->createTextureFromFile(L"Assets/Textures/dog.dds");
+
+    if (!texture)
         return false;
 
     debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());

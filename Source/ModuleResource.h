@@ -17,7 +17,7 @@ public:
 
     ComPtr<ID3D12Resource> createUploadBuffer(const void* data, size_t size) const;
     ComPtr<ID3D12Resource> createDefaultBuffer(const void* data, size_t size);
-
+    ComPtr<ID3D12Resource> createTextureFromFile(const wchar_t* filePath);
 private:
     D3D12Module* d3d12 = nullptr;
     ComPtr<ID3D12CommandAllocator> commandAllocator;
