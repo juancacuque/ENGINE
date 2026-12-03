@@ -4,7 +4,8 @@
 #include "ModuleResource.h"
 #include "ReadData.h"
 #include "SimpleMath.h"
-
+#include "DebugDrawPass.h"
+#include "debug_draw.hpp"
 using namespace DirectX;
 using namespace DirectX::SimpleMath;
 
@@ -13,10 +14,10 @@ struct Vertex
     float x, y, z;
 };
 
-ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources)
-    : d3d12(d3d12), resources(resources)
+ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources) : d3d12(d3d12), resources(resources)
 {
 }
+ModuleScene::~ModuleScene() = default;
 
 bool ModuleScene::init()
 {
@@ -28,6 +29,8 @@ bool ModuleScene::init()
 
     if (!createPipelineState())
         return false;
+
+    debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());
 
     return true;
 }
@@ -117,25 +120,31 @@ void ModuleScene::render()
     commandList->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
     commandList->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 
-    commandList->SetGraphicsRootSignature(rootSignature.Get());
+    const unsigned width = d3d12->getWindowWidth();
+    const unsigned height = d3d12->getWindowHeight();
+    const float aspect = float(width) / float(height);
 
-    const float aspect = float(d3d12->getWindowWidth()) / float(d3d12->getWindowHeight());
     const Matrix model = Matrix::Identity;
     const Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
+    /*const Matrix view = Matrix::CreateLookAt(Vector3(6.0f, 3.0f, 6.0f), Vector3::Zero, Vector3::Up);*/
     const Matrix proj = Matrix::CreatePerspectiveFieldOfView(XM_PIDIV4, aspect, 0.1f, 1000.0f);
-
     const Matrix mvp = (model * view * proj).Transpose();
-    commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
+    commandList->SetGraphicsRootSignature(rootSignature.Get());
+    commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 
-    const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, float(d3d12->getWindowWidth()), float(d3d12->getWindowHeight()), 0.0f, 1.0f };
-    const D3D12_RECT scissor = { 0, 0, LONG(d3d12->getWindowWidth()), LONG(d3d12->getWindowHeight()) };
+    const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };
+    const D3D12_RECT scissor = { 0, 0, LONG(width), LONG(height) };
     commandList->RSSetViewports(1, &viewport);
     commandList->RSSetScissorRects(1, &scissor);
 
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->DrawInstanced(3, 1, 0, 0);
+
+    dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
+    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+    debugDraw->record(commandList, width, height, view, proj);
 
     const CD3DX12_RESOURCE_BARRIER toPresent = CD3DX12_RESOURCE_BARRIER::Transition(d3d12->getBackBuffer(),
         D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
