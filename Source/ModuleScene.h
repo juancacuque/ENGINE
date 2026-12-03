@@ -8,12 +8,13 @@ using Microsoft::WRL::ComPtr;
 
 class D3D12Module;
 class ModuleResources;
+class ModuleShaderDescriptors;
 class DebugDrawPass;
 
 class ModuleScene : public Module
 {
 public:
-    ModuleScene(D3D12Module* d3d12, ModuleResources* resources);
+    ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors);
     ~ModuleScene();
 
     bool init() override;
@@ -27,13 +28,14 @@ private:
 private:
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
+    ModuleShaderDescriptors* descriptors = nullptr;
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
     ComPtr<ID3D12RootSignature> rootSignature;
     ComPtr<ID3D12PipelineState> pso;
-
     ComPtr<ID3D12Resource> texture;
+    UINT textureSRV = 0;
 
     std::unique_ptr<DebugDrawPass> debugDraw;
 };

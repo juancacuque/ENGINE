@@ -6,6 +6,7 @@
 #include "SimpleMath.h"
 #include "DebugDrawPass.h"
 #include "debug_draw.hpp"
+#include "ModuleShaderDescriptors.h"
 using namespace DirectX;
 using namespace DirectX::SimpleMath;
 
@@ -15,7 +16,7 @@ struct Vertex
     Vector2 uv;
 };
 
-ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources) : d3d12(d3d12), resources(resources)
+ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors) : d3d12(d3d12), resources(resources), descriptors(descriptors)
 {
 }
 
@@ -33,9 +34,10 @@ bool ModuleScene::init()
         return false;
 
     texture = resources->createTextureFromFile(L"Assets/Textures/dog.dds");
-
     if (!texture)
         return false;
+
+    textureSRV = descriptors->createSRV(texture.Get());
 
     debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());
 
@@ -67,11 +69,17 @@ bool ModuleScene::createVertexBuffer()
 
 bool ModuleScene::createRootSignature()
 {
-    CD3DX12_ROOT_PARAMETER rootParameter;
-    rootParameter.InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0);
+    CD3DX12_ROOT_PARAMETER rootParameters[2];
+    CD3DX12_DESCRIPTOR_RANGE tableRange;
+    tableRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0);
+    rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+    rootParameters[1].InitAsDescriptorTable(1, &tableRange, D3D12_SHADER_VISIBILITY_PIXEL);
 
-    CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc = {};
-    rootSignatureDesc.Init(1, &rootParameter, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    CD3DX12_STATIC_SAMPLER_DESC linearWrapSampler;
+    linearWrapSampler.Init(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
+
+    CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc;
+    rootSignatureDesc.Init(2, rootParameters, 1, &linearWrapSampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -82,7 +90,6 @@ bool ModuleScene::createRootSignature()
 
     return true;
 }
-
 bool ModuleScene::createPipelineState()
 {
     const D3D12_INPUT_ELEMENT_DESC inputLayout[] =
@@ -143,6 +150,11 @@ void ModuleScene::render()
 
     commandList->SetGraphicsRootSignature(rootSignature.Get());
     commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
+
+    ID3D12DescriptorHeap* descriptorHeaps[] = { descriptors->getHeap() };
+    commandList->SetDescriptorHeaps(1, descriptorHeaps);
+    commandList->SetGraphicsRootDescriptorTable(1, descriptors->getGPUHandle(textureSRV));
+
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 
     const D3D12_VIEWPORT viewport = { 0.0f, 0.0f, float(width), float(height), 0.0f, 1.0f };

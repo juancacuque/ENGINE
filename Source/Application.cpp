@@ -4,6 +4,8 @@
 #include "D3D12Module.h"
 #include "ModuleResource.h"
 #include "ModuleScene.h"
+#include "ModuleShaderDescriptors.h"
+
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
     modules.push_back(new ModuleInput((HWND)hWnd));
@@ -14,8 +16,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     ModuleResources* resources = new ModuleResources(d3d12);
     modules.push_back(resources);
 
-    modules.push_back(new ModuleScene(d3d12, resources));
+    ModuleShaderDescriptors* descriptors = new ModuleShaderDescriptors(d3d12);
+    modules.push_back(descriptors);
 
+    modules.push_back(new ModuleScene(d3d12, resources, descriptors));
 }
 
 Application::~Application()
