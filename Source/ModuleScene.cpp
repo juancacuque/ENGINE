@@ -7,6 +7,8 @@
 #include "DebugDrawPass.h"
 #include "debug_draw.hpp"
 #include "ModuleShaderDescriptors.h"
+#include "ImGuiPass.h"
+#include "imgui.h"
 using namespace DirectX;
 using namespace DirectX::SimpleMath;
 
@@ -16,7 +18,7 @@ struct Vertex
     Vector2 uv;
 };
 
-ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors) : d3d12(d3d12), resources(resources), descriptors(descriptors)
+ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, HWND hWnd) : d3d12(d3d12), resources(resources), descriptors(descriptors), hWnd(hWnd)
 {
 }
 
@@ -40,6 +42,7 @@ bool ModuleScene::init()
     textureSRV = descriptors->createSRV(texture.Get());
 
     debugDraw = std::make_unique<DebugDrawPass>(d3d12->getDevice(), d3d12->getCommandQueue());
+    imguiPass = std::make_unique<ImGuiPass>(d3d12->getDevice(), hWnd);
 
     return true;
 }
@@ -124,6 +127,14 @@ bool ModuleScene::createPipelineState()
 
 void ModuleScene::render()
 {
+    imguiPass->startFrame();
+
+    ImGui::Begin("Viewer");
+    ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
+    ImGui::Checkbox("Show grid", &showGrid);
+    ImGui::Checkbox("Show axis", &showAxis);
+    ImGui::End();
+
     ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
     commandList->Reset(d3d12->getCommandAllocator(), pso.Get());
 
@@ -144,7 +155,6 @@ void ModuleScene::render()
 
     const Matrix model = Matrix::Identity;
     const Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
-    /*const Matrix view = Matrix::CreateLookAt(Vector3(6.0f, 3.0f, 6.0f), Vector3::Zero, Vector3::Up);*/
     const Matrix proj = Matrix::CreatePerspectiveFieldOfView(XM_PIDIV4, aspect, 0.1f, 1000.0f);
     const Matrix mvp = (model * view * proj).Transpose();
 
@@ -165,9 +175,13 @@ void ModuleScene::render()
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     commandList->DrawInstanced(6, 1, 0, 0);
 
-    dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
-    dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
+    if (showGrid)
+        dd::xzSquareGrid(-10.0f, 10.0f, 0.0f, 1.0f, dd::colors::LightGray);
+    if (showAxis)
+        dd::axisTriad(ddConvert(Matrix::Identity), 0.1f, 1.0f);
     debugDraw->record(commandList, width, height, view, proj);
+
+    imguiPass->record(commandList);
 
     const CD3DX12_RESOURCE_BARRIER toPresent = CD3DX12_RESOURCE_BARRIER::Transition(d3d12->getBackBuffer(),
         D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);

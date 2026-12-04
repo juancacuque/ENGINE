@@ -10,11 +10,12 @@ class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
 class DebugDrawPass;
+class ImGuiPass;
 
 class ModuleScene : public Module
 {
 public:
-    ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors);
+    ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, HWND hWnd);
     ~ModuleScene();
 
     bool init() override;
@@ -29,13 +30,19 @@ private:
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
     ModuleShaderDescriptors* descriptors = nullptr;
+    HWND hWnd = nullptr;
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};
     ComPtr<ID3D12RootSignature> rootSignature;
     ComPtr<ID3D12PipelineState> pso;
+
     ComPtr<ID3D12Resource> texture;
     UINT textureSRV = 0;
 
     std::unique_ptr<DebugDrawPass> debugDraw;
+    std::unique_ptr<ImGuiPass> imguiPass;
+
+    bool showGrid = true;
+    bool showAxis = true;
 };
