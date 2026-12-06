@@ -12,11 +12,12 @@ class ModuleShaderDescriptors;
 class ModuleSampler;
 class DebugDrawPass;
 class ImGuiPass;
+class ModuleCamera;
 
 class ModuleScene : public Module
 {
 public:
-    ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, ModuleSampler* samplers, HWND hWnd);
+    ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, ModuleSampler* samplers, ModuleCamera* camera, HWND hWnd);
     ~ModuleScene();
 
     bool init() override;
@@ -33,6 +34,7 @@ private:
     ModuleShaderDescriptors* descriptors = nullptr;
     ModuleSampler* samplers = nullptr;
     HWND hWnd = nullptr;
+    ModuleCamera* camera = nullptr;
 
     ComPtr<ID3D12Resource> vertexBuffer;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView = {};

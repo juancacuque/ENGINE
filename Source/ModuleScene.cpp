@@ -10,6 +10,7 @@
 #include "ImGuiPass.h"
 #include "imgui.h"
 #include "ModuleSampler.h"
+#include "ModuleCamera.h"
 using namespace DirectX;
 using namespace DirectX::SimpleMath;
 
@@ -19,7 +20,7 @@ struct Vertex
     Vector2 uv;
 };
 
-ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, ModuleSampler* samplers, HWND hWnd) : d3d12(d3d12), resources(resources), descriptors(descriptors), samplers(samplers), hWnd(hWnd)
+ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, ModuleSampler* samplers, ModuleCamera* camera, HWND hWnd) : d3d12(d3d12), resources(resources), descriptors(descriptors), samplers(samplers), camera(camera), hWnd(hWnd)
 {
 }
 
@@ -160,8 +161,9 @@ void ModuleScene::render()
     const float aspect = float(width) / float(height);
 
     const Matrix model = Matrix::Identity;
-    const Matrix view = Matrix::CreateLookAt(Vector3(0.0f, 10.0f, 10.0f), Vector3::Zero, Vector3::Up);
-    const Matrix proj = Matrix::CreatePerspectiveFieldOfView(XM_PIDIV4, aspect, 0.1f, 1000.0f);
+    camera->SetAspectRatio(aspect);
+    const Matrix view = camera->GetViewMatrix();
+    const Matrix proj = camera->GetProjectionMatrix();
     const Matrix mvp = (model * view * proj).Transpose();
 
     commandList->SetGraphicsRootSignature(rootSignature.Get());

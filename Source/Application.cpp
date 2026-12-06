@@ -6,6 +6,7 @@
 #include "ModuleScene.h"
 #include "ModuleShaderDescriptors.h"
 #include "ModuleSampler.h"
+#include "ModuleCamera.h"
 
 Application::Application(int argc, wchar_t** argv, void* hWnd)
 {
@@ -23,7 +24,10 @@ Application::Application(int argc, wchar_t** argv, void* hWnd)
     ModuleSampler* samplers = new ModuleSampler(d3d12);
     modules.push_back(samplers);
 
-    modules.push_back(new ModuleScene(d3d12, resources, descriptors, samplers, (HWND)hWnd));
+    ModuleCamera* camera = new ModuleCamera();
+    modules.push_back(camera);
+
+    modules.push_back(new ModuleScene(d3d12, resources, descriptors, samplers, camera, (HWND)hWnd));
 }
 
 Application::~Application()
