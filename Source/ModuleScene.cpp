@@ -9,6 +9,7 @@
 #include "ModuleShaderDescriptors.h"
 #include "ImGuiPass.h"
 #include "imgui.h"
+#include "ModuleSampler.h"
 using namespace DirectX;
 using namespace DirectX::SimpleMath;
 
@@ -18,7 +19,7 @@ struct Vertex
     Vector2 uv;
 };
 
-ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, HWND hWnd) : d3d12(d3d12), resources(resources), descriptors(descriptors), hWnd(hWnd)
+ModuleScene::ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, ModuleSampler* samplers, HWND hWnd) : d3d12(d3d12), resources(resources), descriptors(descriptors), samplers(samplers), hWnd(hWnd)
 {
 }
 
@@ -72,17 +73,19 @@ bool ModuleScene::createVertexBuffer()
 
 bool ModuleScene::createRootSignature()
 {
-    CD3DX12_ROOT_PARAMETER rootParameters[2];
-    CD3DX12_DESCRIPTOR_RANGE tableRange;
-    tableRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0);
-    rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
-    rootParameters[1].InitAsDescriptorTable(1, &tableRange, D3D12_SHADER_VISIBILITY_PIXEL);
-
-    CD3DX12_STATIC_SAMPLER_DESC linearWrapSampler;
-    linearWrapSampler.Init(0, D3D12_FILTER_MIN_MAG_MIP_LINEAR, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP, D3D12_TEXTURE_ADDRESS_MODE_WRAP);
-
     CD3DX12_ROOT_SIGNATURE_DESC rootSignatureDesc;
-    rootSignatureDesc.Init(2, rootParameters, 1, &linearWrapSampler, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
+    CD3DX12_ROOT_PARAMETER rootParameters[3] = {};
+    CD3DX12_DESCRIPTOR_RANGE srvRange, sampRange;
+
+    srvRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0);
+    
+    sampRange.Init(D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0);
+
+    rootParameters[0].InitAsConstants(sizeof(Matrix) / sizeof(UINT32), 0, 0, D3D12_SHADER_VISIBILITY_VERTEX);
+    rootParameters[1].InitAsDescriptorTable(1, &srvRange, D3D12_SHADER_VISIBILITY_PIXEL);
+    rootParameters[2].InitAsDescriptorTable(1, &sampRange, D3D12_SHADER_VISIBILITY_PIXEL);
+
+    rootSignatureDesc.Init(3, rootParameters, 0, nullptr, D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT);
 
     ComPtr<ID3DBlob> blob;
     if (FAILED(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1, &blob, nullptr)))
@@ -129,10 +132,13 @@ void ModuleScene::render()
 {
     imguiPass->startFrame();
 
+    const char* samplerNames[] = { "Linear Wrap", "Point Wrap", "Linear Clamp", "Point Clamp" };
+
     ImGui::Begin("Viewer");
     ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
     ImGui::Checkbox("Show grid", &showGrid);
     ImGui::Checkbox("Show axis", &showAxis);
+    ImGui::Combo("Sampler", &selectedSampler, samplerNames, IM_ARRAYSIZE(samplerNames));
     ImGui::End();
 
     ID3D12GraphicsCommandList* commandList = d3d12->getCommandList();
@@ -161,9 +167,10 @@ void ModuleScene::render()
     commandList->SetGraphicsRootSignature(rootSignature.Get());
     commandList->SetGraphicsRoot32BitConstants(0, sizeof(Matrix) / sizeof(UINT32), &mvp, 0);
 
-    ID3D12DescriptorHeap* descriptorHeaps[] = { descriptors->getHeap() };
-    commandList->SetDescriptorHeaps(1, descriptorHeaps);
+    ID3D12DescriptorHeap* descriptorHeaps[] = { descriptors->getHeap(), samplers->getHeap() };
+    commandList->SetDescriptorHeaps(2, descriptorHeaps);
     commandList->SetGraphicsRootDescriptorTable(1, descriptors->getGPUHandle(textureSRV));
+    commandList->SetGraphicsRootDescriptorTable(2, samplers->GetGPUHandle(selectedSampler));
 
     commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
 

@@ -9,13 +9,14 @@ using Microsoft::WRL::ComPtr;
 class D3D12Module;
 class ModuleResources;
 class ModuleShaderDescriptors;
+class ModuleSampler;
 class DebugDrawPass;
 class ImGuiPass;
 
 class ModuleScene : public Module
 {
 public:
-    ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, HWND hWnd);
+    ModuleScene(D3D12Module* d3d12, ModuleResources* resources, ModuleShaderDescriptors* descriptors, ModuleSampler* samplers, HWND hWnd);
     ~ModuleScene();
 
     bool init() override;
@@ -30,6 +31,7 @@ private:
     D3D12Module* d3d12 = nullptr;
     ModuleResources* resources = nullptr;
     ModuleShaderDescriptors* descriptors = nullptr;
+    ModuleSampler* samplers = nullptr;
     HWND hWnd = nullptr;
 
     ComPtr<ID3D12Resource> vertexBuffer;
@@ -45,4 +47,5 @@ private:
 
     bool showGrid = true;
     bool showAxis = true;
+    int selectedSampler = 0;
 };
