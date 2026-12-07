@@ -12,11 +12,7 @@ void ModuleCamera::update()
 {
     if (!initialized)
     {
-        front = -position;
-        front.Normalize();
-        Vector3 right = front.Cross(Vector3::Up);
-        right.Normalize();
-        up = right.Cross(front);
+        LookAt(0.0f, 0.0f, 0.0f);
         initialized = true;
     }
 
@@ -29,10 +25,12 @@ void ModuleCamera::update()
     lastMouseX = mouse.x;
     lastMouseY = mouse.y;
 
+    const bool alt = keys.LeftAlt || keys.RightAlt;
+
     Vector3 right = front.Cross(up);
     right.Normalize();
 
-    if (mouse.rightButton)
+    if (mouse.rightButton && !alt)
     {
         float speed = moveSpeed * deltaTime;
         if (keys.LeftShift)
@@ -64,15 +62,53 @@ void ModuleCamera::update()
         up.Normalize();
     }
 
+    if (alt && mouse.leftButton)
+    {
+        Vector3 offset = position;
+
+        const Quaternion yaw = Quaternion::CreateFromAxisAngle(Vector3::Up, -mouseDeltaX * rotationSpeed);
+        offset = Vector3::Transform(offset, yaw);
+
+        const Quaternion pitch = Quaternion::CreateFromAxisAngle(right, -mouseDeltaY * rotationSpeed);
+        const Vector3 newOffset = Vector3::Transform(offset, pitch);
+        Vector3 direction = newOffset;
+        direction.Normalize();
+        if (std::fabs(direction.y) < 0.99f)
+            offset = newOffset;
+
+        position = offset;
+        LookAt(0.0f, 0.0f, 0.0f);
+    }
+
+    //alt + right click= dragging the mouse
+    if (alt && mouse.rightButton)
+        position += front * (float(-mouseDeltaY) * 0.05f);
+
+    if (keys.F)
+    {
+        LookAt(0.0f, 0.0f, 0.0f);
+        position = -front * 4.0f;
+    }
+
     //mouse wheel
     const int wheelDelta = mouse.scrollWheelValue - lastWheel;
     lastWheel = mouse.scrollWheelValue;
     position += front * (float(wheelDelta) * 0.01f);
+
 }
 
 void ModuleCamera::SetAspectRatio(float aspect)
 {
     aspectRatio = aspect;
+}
+
+void ModuleCamera::LookAt(float x, float y, float z)
+{
+    front = Vector3(x, y, z) - position;
+    front.Normalize();
+    Vector3 right = front.Cross(Vector3::Up);
+    right.Normalize();
+    up = right.Cross(front);
 }
 
 Matrix ModuleCamera::GetViewMatrix() const

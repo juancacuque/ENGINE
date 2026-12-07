@@ -12,6 +12,7 @@ public:
     void update();
 
     void SetAspectRatio(float aspect);
+    void LookAt(float x, float y, float z);
     Matrix GetViewMatrix() const;
     Matrix GetProjectionMatrix() const;
 
