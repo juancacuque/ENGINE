@@ -69,6 +69,35 @@ void D3D12Module::flush()
     WaitForSingleObject(fenceEvent, INFINITE);
 }
 
+void D3D12Module::resize()
+{
+    RECT rect = {};
+    GetClientRect(hWnd, &rect);
+    const unsigned newWidth = unsigned(rect.right - rect.left);
+    const unsigned newHeight = unsigned(rect.bottom - rect.top);
+
+    if (!swapChain || newWidth == 0 || newHeight == 0)
+        return;
+    if (newWidth == windowWidth && newHeight == windowHeight)
+        return;
+
+    flush();
+
+    for (UINT i = 0; i < BUFFER_COUNT; ++i)
+        backBuffers[i].Reset();
+    depthBuffer.Reset();
+
+    if (FAILED(swapChain->ResizeBuffers(BUFFER_COUNT, newWidth, newHeight, DXGI_FORMAT_R8G8B8A8_UNORM, 0)))
+        return;
+
+    windowWidth = newWidth;
+    windowHeight = newHeight;
+    currentIndex = swapChain->GetCurrentBackBufferIndex();
+
+    createRenderTargets();
+    createDepthBuffer();
+}
+
 void D3D12Module::preRender()
 {
     currentIndex = swapChain->GetCurrentBackBufferIndex();

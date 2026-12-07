@@ -16,6 +16,7 @@
 #include "Mouse.h"
 
 #include "backends/imgui_impl_win32.h"
+#include "D3D12Module.h"
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -218,11 +219,17 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         PostQuitMessage(0);
         break;
     case WM_SIZE:
-        if (wParam == SIZE_MINIMIZED) {
-            app->setPaused(true);
-        }
-        else {
-            app->setPaused(false);
+        if (app)
+        {
+            if (wParam == SIZE_MINIMIZED)
+            {
+                app->setPaused(true);
+            }
+            else
+            {
+                app->setPaused(false);
+                app->getD3D12()->resize();
+            }
         }
         break;
     case WM_SYSKEYDOWN:

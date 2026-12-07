@@ -13,6 +13,7 @@ public:
     bool init() override;
     bool cleanUp() override;
     void flush();
+    void resize();
 
     void preRender() override;
     void postRender() override;
