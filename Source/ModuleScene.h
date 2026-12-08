@@ -50,4 +50,5 @@ private:
     bool showGrid = true;
     bool showAxis = true;
     int selectedSampler = 0;
+    bool showAbout = false;
 };

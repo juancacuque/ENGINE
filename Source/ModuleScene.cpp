@@ -11,6 +11,8 @@
 #include "imgui.h"
 #include "ModuleSampler.h"
 #include "ModuleCamera.h"
+#include "3rdParty/DirectXTex/DirectXTex.h"
+#include <shellapi.h>
 using namespace DirectX;
 using namespace DirectX::SimpleMath;
 
@@ -133,9 +135,44 @@ void ModuleScene::render()
 {
     imguiPass->startFrame();
 
+    if (ImGui::BeginMainMenuBar())
+    {
+        if (ImGui::BeginMenu("File"))
+        {
+            if (ImGui::MenuItem("Quit"))
+                PostQuitMessage(0);
+            ImGui::EndMenu();
+        }
+        if (ImGui::BeginMenu("Help"))
+        {
+            if (ImGui::MenuItem("About"))
+                showAbout = true;
+            if (ImGui::MenuItem("GitHub page"))
+                ShellExecuteA(nullptr, "open", "https://github.com/juancacuque/ENGINE", nullptr, nullptr, SW_SHOWNORMAL);
+            ImGui::EndMenu();
+        }
+        ImGui::EndMainMenuBar();
+    }
+
+    if (showAbout)
+    {
+        ImGui::Begin("About", &showAbout, ImGuiWindowFlags_AlwaysAutoResize);
+        ImGui::Text("ENGINE");
+        ImGui::Text("A simple DirectX 12 quad and texture viewer.");
+        ImGui::Text("Author: Juan Carlos");
+        ImGui::Separator();
+        ImGui::Text("Libraries:");
+        ImGui::BulletText("Dear ImGui %s", IMGUI_VERSION);
+        ImGui::BulletText("DirectXTex %d", DIRECTX_TEX_VERSION);
+        ImGui::BulletText("DirectX Tool Kit (SimpleMath, Keyboard, Mouse)");
+        ImGui::BulletText("debug-draw");
+        ImGui::Separator();
+        ImGui::Text("License: MIT");
+        ImGui::End();
+    }
     const char* samplerNames[] = { "Linear Wrap", "Point Wrap", "Linear Clamp", "Point Clamp" };
 
-    ImGui::Begin("Viewer");
+    ImGui::Begin("Viewer", nullptr, ImGuiWindowFlags_AlwaysAutoResize);
     ImGui::Text("FPS: %.1f", ImGui::GetIO().Framerate);
     ImGui::Checkbox("Show grid", &showGrid);
     ImGui::Checkbox("Show axis", &showAxis);
